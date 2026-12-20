@@ -1,0 +1,172 @@
+// Razana Hotel scan-to-order: database schema
+// Pay-after-serving: orders go straight to the kitchen (PLACED) and the bill
+// opens when a waiter marks the order SERVED. PAID closes the order.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Neon pooled
+  directUrl = env("DIRECT_URL") // Neon direct, used by migrations
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  WAITER
+  KITCHEN
+  CASHIER
+}
+
+enum LocationType {
+  TABLE
+  ROOM
+}
+
+enum OrderType {
+  DINE_IN
+  ROOM_SERVICE
+  PRE_ARRIVAL
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  READY
+  SERVED
+  PAID
+  CANCELLED
+}
+
+enum PayMethod {
+  MPESA
+  CASH
+  CARD
+  ROOM_CHARGE
+}
+
+enum PayStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true)
+  orders       Order[]  @relation("HandledBy")
+  payments     Payment[] @relation("RecordedBy")
+  createdAt    DateTime @default(now())
+}
+
+model Location {
+  id      String       @id @default(cuid())
+  type    LocationType
+  label   String       @unique // "Table 12", "Room 214"
+  qrToken String       @unique
+  active  Boolean      @default(true)
+  orders  Order[]
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  priceKes    Int // whole shillings
+  imageUrl    String?
+  available   Boolean     @default(true)
+  prepMinutes Int         @default(15)
+  tags        String[]
+  sortOrder   Int         @default(0)
+  category    Category    @relation(fields: [categoryId], references: [id])
+  categoryId  String
+  orderItems  OrderItem[]
+
+  @@unique([categoryId, name])
+}
+
+model Booking {
+  id          String   @id @default(cuid())
+  reference   String   @unique // from the hotel's booking system
+  guestName   String
+  phone       String // 2547XXXXXXXX
+  roomLabel   String?
+  arrivalDate DateTime
+  orders      Order[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      Int         @unique @default(autoincrement())
+  type        OrderType
+  status      OrderStatus @default(PLACED)
+  round       Int         @default(1) // goes up each time the guest adds items
+  guestName   String?
+  guestPhone  String?
+  notes       String?
+  totalKes    Int
+  scheduledAt DateTime? // pre-arrival delivery time
+  servedAt    DateTime?
+  paidAt      DateTime?
+  location    Location?   @relation(fields: [locationId], references: [id])
+  locationId  String?
+  booking     Booking?    @relation(fields: [bookingId], references: [id])
+  bookingId   String?
+  handledBy   User?       @relation("HandledBy", fields: [handledById], references: [id])
+  handledById String?
+  items       OrderItem[]
+  payments    Payment[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId    String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  menuItemId String
+  name       String // copied at order time
+  quantity   Int
+  unitKes    Int // price at order time
+  note       String?
+  round      Int      @default(1)
+  createdAt  DateTime @default(now())
+}
+
+model Payment {
+  id                String    @id @default(cuid())
+  order             Order     @relation(fields: [orderId], references: [id])
+  orderId           String
+  method            PayMethod
+  status            PayStatus @default(PENDING)
+  amountKes         Int
+  phone             String?
+  checkoutRequestId String?   @unique // from STK push
+  mpesaReceipt      String?   @unique // e.g. SLK4H7XQ2P
+  resultDesc        String?
+  rawCallback       Json?
+  recordedBy        User?     @relation("RecordedBy", fields: [recordedById], references: [id])
+  recordedById      String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([orderId, status])
+}

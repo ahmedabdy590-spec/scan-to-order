@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Razana QR ordering: system design</title>
+<meta name="claude:search" content="A system design for a hotel scan-to-order system: architecture diagram, order and M-Pesa payment flows, Prisma database schema, API endpoints, folder structure, a sample menu in Kenyan shillings, and glassmorphism mock-ups of the guest menu, kitchen board and staff dashboard. Built around React, NestJS, Prisma, PostgreSQL, Render and Vercel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9e1d8,#1f1916);--bg2:light-dark(#d9cbc0,#3b2f2a);
+--ink:light-dark(#2b211d,#f2ebe4);--soft:light-dark(#5e4f47,#c9b8b4);
+--glass:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.07));
+--edge:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.16));
+--espresso:#3b2f2a;--taupe:#8c7b70;--mauve:#c9b8b4;--sand:#e9e1d8;--copper:#b4763f;--mpesa:#2f9e44}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.6 "DM Sans",system-ui,sans-serif;overflow-x:clip;
+background:radial-gradient(60vw 50vw at 10% 0%,light-dark(#c9b8b4,#5a463d) 0,transparent 70%),radial-gradient(50vw 40vw at 100% 30%,light-dark(#cfa98a,#4a3a33) 0,transparent 70%),radial-gradient(60vw 50vw at 30% 100%,light-dark(#b9a79b,#2e2420) 0,transparent 70%),var(--bg);background-attachment:fixed}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Jost,sans-serif;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(32px,5vw,50px);font-weight:600}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;margin-top:0}
+h3{font-size:19px;font-weight:600}
+p{max-width:70ch}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:22px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 10px 40px rgba(40,25,15,.15)}
+nav{position:sticky;top:0;z-index:5;padding:10px 0}
+nav .scroll{display:flex;gap:6px;white-space:nowrap;padding:8px}
+nav a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:12px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--glass);outline:2px solid var(--copper)}
+header{padding:40px 0 24px}
+.brand{display:flex;align-items:center;gap:12px;font-family:Jost;font-size:20px;letter-spacing:.02em;margin-bottom:18px}
+.lead{font-size:18px;color:var(--soft)}
+section{padding:28px 0}
+.panel{padding:26px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+figure{margin:0}figcaption{color:var(--soft);font-size:15px;margin-top:10px}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+.acc{color:var(--copper);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--edge);vertical-align:top}
+th{font-family:Jost;font-weight:600}
+.m{font-family:ui-monospace,Menlo,monospace;font-size:13.5px}
+pre{background:light-dark(rgba(59,47,42,.9),rgba(0,0,0,.35));color:#f2ebe4;padding:18px;border-radius:16px;font-size:13.5px;line-height:1.5;margin:0}
+.copy{float:right;font:500 14px "DM Sans";background:var(--copper);color:#fff;border:0;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;margin:0 0 10px 10px}
+.copy:focus-visible{outline:3px solid var(--ink)}
+.steps{display:grid;gap:10px;counter-reset:s}
+.step{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start;padding:14px 16px}
+.step b.n{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--espresso);color:var(--sand);font-family:Jost}
+.step.now b.n{background:var(--copper)}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--copper);color:#fff;margin-left:6px}
+.note{font-size:13px;color:var(--soft)}
+/* mockups */
+.mocks{display:grid;gap:22px;grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}
+@media(max-width:860px){.mocks{grid-template-columns:minmax(0,1fr)}}
+.phone{border-radius:38px;padding:14px;background:linear-gradient(160deg,#3b2f2a,#8c7b70 60%,#c9b8b4);box-shadow:0 20px 60px rgba(30,20,12,.35);max-width:340px;margin:0 auto;width:100%}
+.screen{border-radius:28px;overflow:hidden;min-height:620px;padding:16px;color:#fff;position:relative;
+background:radial-gradient(240px 200px at 15% 10%,#c9b8b4aa,transparent),radial-gradient(260px 220px at 100% 60%,#b4763f88,transparent),linear-gradient(170deg,#3b2f2a,#5a463d 55%,#2a201c)}
+.g{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.sbar{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.chip{flex:none;padding:7px 12px;border-radius:99px;font-size:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}
+.chip.on{background:#e9e1d8;color:#3b2f2a}
+.item{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;padding:10px;margin-bottom:9px}
+.thumb{width:58px;height:58px;border-radius:12px;background:linear-gradient(135deg,#e9e1d8,#b4763f)}
+.item small{display:block;color:#e2d6cf;font-size:13px;line-height:1.3}
+.plus{width:34px;height:34px;border-radius:50%;background:#e9e1d8;color:#3b2f2a;display:grid;place-items:center;font-weight:700}
+.cart{position:absolute;left:16px;right:16px;bottom:16px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.pay{background:var(--mpesa);color:#fff;border-radius:12px;padding:9px 12px;font-weight:700}
+.board{border-radius:26px;padding:18px;color:#fff;background:radial-gradient(400px 300px at 0 0,#c9b8b466,transparent),radial-gradient(500px 300px at 100% 100%,#b4763f66,transparent),linear-gradient(160deg,#2a201c,#3b2f2a 50%,#5a463d)}
+.cols{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col h4{font-family:Jost;margin:4px 4px 10px;font-weight:500;display:flex;justify-content:space-between}
+.tk{padding:11px 12px;margin-bottom:10px;font-size:14px;line-height:1.4}
+.tk .top{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}
+.late{border-color:#f0a06a;box-shadow:0 0 0 1px #f0a06a inset}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:14px}
+.kpi{padding:12px 14px}.kpi b{display:block;font-family:Jost;font-size:26px}
+.kpi span{font-size:13px;color:#e2d6cf}
+.board table td,.board table th{border-color:rgba(255,255,255,.18)}
+.pill{font-size:12px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.18)}
+.pill.ok{background:#2f9e44}.pill.wait{background:#b4763f}
+.menu td:last-child,.menu th:last-child{text-align:right;white-space:nowrap}
+footer{padding:30px 0 50px;color:var(--soft);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<nav><div class="wrap"><div class="glass scroll">
+<a href="#plan">Plan</a><a href="#architecture">Architecture</a><a href="#flows">Order flow</a><a href="#mpesa">M-Pesa</a><a href="#screens">Screens</a><a href="#database">Database</a><a href="#api">API</a><a href="#structure">Folders</a><a href="#menu">Sample menu</a>
+</div></div></nav>
+
+<header class="wrap">
+<div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6c6 6 8 13 0 28C12 19 14 12 20 6z" fill="none" stroke="#3b2f2a" stroke-width="2.4"/><path d="M8 14c8 1 12 8 12 20C10 30 7 22 8 14z" fill="none" stroke="#8c7b70" stroke-width="2.4"/><path d="M32 14c-8 1-12 8-12 20 10-4 13-12 12-20z" fill="none" stroke="#c9b8b4" stroke-width="2.4"/></svg>Razana Hotel · scan to order</div>
+<h1>Guests scan, order and pay with M-Pesa. The kitchen sees it in seconds.</h1>
+<p class="lead">System design for a QR ordering system covering about 100 tables and rooms: one React web app for guests, kitchen and staff, one NestJS API, one PostgreSQL database, with live updates over WebSockets and payment by M-Pesa STK push.</p>
+</header>
+
+<section id="plan" class="wrap">
+<div class="glass panel">
+<h2>Build plan in four steps</h2>
+<div class="steps">
+<div class="step glass now"><b class="n">1</b><div><h3>Design and architecture <span class="tag">this page</span></h3>Architecture, flows, database schema, API list, folder structure, screen look and a sample menu. You review and edit before any code.</div></div>
+<div class="step glass"><b class="n">2</b><div><h3>Backend: NestJS, Prisma, Neon</h3>Set up the repo, Prisma schema and seed menu, auth for staff, orders API, WebSocket gateway, and M-Pesa STK push with the Daraja sandbox for paying after the meal is served. Deploy to Render.</div></div>
+<div class="step glass"><b class="n">3</b><div><h3>Frontend: React with Axios and CSS</h3>Guest menu and cart, room-service pre-order, kitchen board, staff dashboard and menu editor, all in the glass theme. Deploy to Vercel.</div></div>
+<div class="step glass"><b class="n">4</b><div><h3>Go live</h3>Print one QR code per table and room, switch M-Pesa from sandbox to production with the hotel's paybill or till, and run a test service with staff.</div></div>
+</div>
+</div>
+</section>
+
+<section id="architecture" class="wrap">
+<div class="glass panel">
+<h2>Architecture: three hosts, one database</h2>
+<figure>
+<svg class="d" viewBox="0 0 1000 430" role="img" aria-label="Guests, kitchen and staff use the React app on Vercel, which calls the NestJS API on Render over HTTPS with Axios and listens on a WebSocket. The API uses Prisma to read and write Neon PostgreSQL and talks to Safaricom Daraja for M-Pesa STK push, which calls back to the API.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b4763f"/></marker></defs>
+<g font-family="DM Sans" font-size="13" fill="currentColor">
+<!-- users -->
+<rect x="10" y="40" width="160" height="56" rx="14" fill="none" stroke="currentColor"/><text x="90" y="64" text-anchor="middle" font-weight="700">Guest phone</text><text x="90" y="82" text-anchor="middle">scans table / room QR</text>
+<rect x="10" y="150" width="160" height="56" rx="14" fill="none" stroke="currentColor"/><text x="90" y="174" text-anchor="middle" font-weight="700">Kitchen tablet</text><text x="90" y="192" text-anchor="middle">live order board</text>
+<rect x="10" y="260" width="160" height="56" rx="14" fill="none" stroke="currentColor"/><text x="90" y="284" text-anchor="middle" font-weight="700">Staff / manager</text><text x="90" y="302" text-anchor="middle">waiters, cashier, admin</text>
+<line x1="170" y1="68" x2="258" y2="160" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="170" y1="178" x2="258" y2="178" stroke="currentColor" marker-end="url(#ar)"/>
+<line x1="170" y1="288" x2="258" y2="200" stroke="currentColor" marker-end="url(#ar)"/>
+<!-- vercel -->
+<rect x="260" y="110" width="200" height="140" rx="18" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="360" y="136" text-anchor="middle" font-weight="700" font-size="15">React app</text>
+<text x="360" y="156" text-anchor="middle">Vite · React Router</text><text x="360" y="174" text-anchor="middle">Axios · socket.io-client</text><text x="360" y="192" text-anchor="middle">plain CSS, glass theme</text>
+<text x="360" y="236" text-anchor="middle" font-style="italic">hosted on Vercel</text>
+<!-- arrows to api -->
+<line x1="460" y1="160" x2="558" y2="160" stroke="currentColor" marker-end="url(#ar)"/><text x="509" y="150" text-anchor="middle">HTTPS REST</text>
+<line x1="558" y1="205" x2="460" y2="205" stroke="#b4763f" stroke-width="2" marker-end="url(#ac)"/><text x="509" y="225" text-anchor="middle" fill="#b4763f" font-weight="700">WebSocket push</text>
+<!-- render -->
+<rect x="560" y="90" width="220" height="180" rx="18" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="670" y="116" text-anchor="middle" font-weight="700" font-size="15">NestJS API</text>
+<text x="670" y="138" text-anchor="middle">Auth (JWT) · Menu · Orders</text><text x="670" y="156" text-anchor="middle">Payments · Bookings · QR</text><text x="670" y="174" text-anchor="middle">Socket.IO gateway</text><text x="670" y="192" text-anchor="middle">Prisma client</text>
+<text x="670" y="256" text-anchor="middle" font-style="italic">hosted on Render</text>
+<!-- neon -->
+<line x1="670" y1="270" x2="670" y2="338" stroke="currentColor" marker-end="url(#ar)"/><text x="680" y="310">Prisma queries</text>
+<rect x="580" y="340" width="180" height="70" rx="18" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="670" y="368" text-anchor="middle" font-weight="700" font-size="15">PostgreSQL</text><text x="670" y="388" text-anchor="middle" font-style="italic">hosted on Neon</text>
+<!-- daraja -->
+<rect x="840" y="110" width="150" height="80" rx="18" fill="none" stroke="#2f9e44" stroke-width="2"/>
+<text x="915" y="140" text-anchor="middle" font-weight="700">Safaricom</text><text x="915" y="160" text-anchor="middle">Daraja M-Pesa</text>
+<line x1="780" y1="135" x2="838" y2="135" stroke="currentColor" marker-end="url(#ar)"/><text x="808" y="125" text-anchor="middle">STK push</text>
+<line x1="838" y1="175" x2="782" y2="175" stroke="#2f9e44" stroke-width="2" marker-end="url(#ar)"/><text x="808" y="200" text-anchor="middle" fill="#2f9e44">callback</text>
+<path d="M915 190 L915 300 L120 300" fill="none" stroke="#2f9e44" stroke-dasharray="5 5" opacity=".0"/>
+<line x1="915" y1="190" x2="915" y2="62" stroke="#2f9e44" stroke-dasharray="5 5"/><line x1="915" y1="62" x2="172" y2="62" stroke="#2f9e44" stroke-dasharray="5 5" marker-end="url(#ar)"/><text x="560" y="54" text-anchor="middle" fill="#2f9e44">PIN prompt on the guest's phone</text>
+</g></svg>
+<figcaption>Every screen is one React app with routes for guests, kitchen and staff. Only the API talks to the database and to M-Pesa; the browser never holds database or Daraja keys. New orders and payment results reach the kitchen and staff screens over WebSocket, so nobody refreshes.</figcaption>
+</figure>
+<div class="grid" style="margin-top:20px">
+<div class="glass panel"><h3>Database: PostgreSQL on Neon</h3>Yes, a database is needed: menus, orders, payments and bookings must be shared across every phone and screen. Use Neon's <b>pooled</b> connection string as <span class="m">DATABASE_URL</span> and the direct one as <span class="m">DIRECT_URL</span> for Prisma migrations.</div>
+<div class="glass panel"><h3>Live updates: Socket.IO</h3>NestJS has a built-in WebSocket gateway. Rooms per role (<span class="m">kitchen</span>, <span class="m">staff</span>) and per order let the guest watch "preparing, ready, served" too.</div>
+<div class="glass panel"><h3>Render plan</h3>The free plan sleeps after 15 minutes idle, which would delay the first order and can miss M-Pesa callbacks. Use the paid Starter instance for the live hotel; free is fine while building.</div>
+</div>
+</div>
+</section>
+
+<section id="flows" class="wrap">
+<div class="glass panel">
+<h2>How an order moves: order, eat, then pay</h2>
+<figure>
+<svg class="d" viewBox="0 0 1000 170" role="img" aria-label="Order states: scan QR, browse and add to cart, pay with M-Pesa, kitchen accepts, preparing, ready, served by waiter.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="DM Sans" font-size="13" fill="currentColor" text-anchor="middle">
+<g id="f"></g>
+</g></svg>
+<figcaption>The QR code holds only a link like <span class="m">/t/7Hk2Qx</span>. The API turns that token into "Table 12" or "Room 214", so guests can't order for another table by editing the URL. Status changes are pushed to the guest's phone. The order goes straight to the kitchen; the bill opens only once the waiter marks it served.</figcaption>
+</figure>
+<div class="grid" style="margin-top:18px">
+<div class="glass panel"><h3>Dine-in at a table</h3>Scan and order, with nothing to pay yet. Once the waiter marks the order served, a "Pay your bill" button appears on the guest's phone for M-Pesa, or the guest pays the waiter by cash or card. Guests can add more items before paying and settle one bill.</div>
+<div class="glass panel"><h3>Room service in the hotel</h3>Same flow from the room's QR code. After delivery the guest pays by M-Pesa, or chooses "charge to my room", which the cashier settles at checkout.</div>
+<div class="glass panel"><h3>Pre-order before arrival</h3>From a public link (on the booking confirmation), the guest enters booking reference and phone, picks items and a delivery time on arrival day, with nothing to pay upfront: like every order, it is paid after it has been served. The kitchen sees it in a "scheduled" lane that wakes 45 minutes before the time.</div>
+</div>
+</div>
+</section>
+
+<section id="mpesa" class="wrap">
+<div class="glass panel">
+<h2>M-Pesa STK push after serving: the guest just enters a PIN</h2>
+<figure>
+<svg class="d" viewBox="0 0 1000 330" role="img" aria-label="Sequence: the React app asks the API to pay; the API gets an OAuth token and sends an STK push to Daraja; Daraja prompts the guest's phone; the guest enters a PIN; Daraja calls back the API; the API marks the order paid and pushes the update to the app and the kitchen.">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="DM Sans" font-size="13" fill="currentColor" id="seq"></g></svg>
+<figcaption>The guest taps "Pay your bill" only after the order is served. The order is closed as paid when the callback says <span class="m">ResultCode 0</span>. If no callback arrives in 60 seconds, the API asks Daraja for the status (STK query) before telling the guest it failed.</figcaption>
+</figure>
+<div class="grid" style="margin-top:18px">
+<div class="glass panel"><h3>What you need from the hotel</h3>A Safaricom paybill or till number with "Lipa na M-Pesa Online" turned on, and a Daraja production app (consumer key, secret and passkey). Build and test first with the free Daraja sandbox (shortcode 174379).</div>
+<div class="glass panel"><h3>Safety rules</h3>Keep Daraja keys only in Render environment variables. Check that the callback's amount and <span class="m">CheckoutRequestID</span> match a pending payment, and store the M-Pesa receipt number so a callback counted twice does nothing.</div>
+</div>
+</div>
+</section>
+
+<section id="screens" class="wrap">
+<div class="glass panel">
+<h2>How it will look: glass panels on Razana's earth tones</h2>
+<p>Espresso, taupe and mauve from the lotus logo make the backdrop; frosted panels float on top; copper marks the one thing to do next, and M-Pesa green is kept for paying. <span class="note">Mock-ups with sample data.</span></p>
+<div class="mocks">
+<div class="phone"><div class="screen">
+<div class="g sbar"><span><b>Razana</b> · Table 12</span><span>Mains</span></div>
+<div class="g" style="padding:12px;margin-bottom:12px"><b style="font-family:Jost;font-size:20px">Good evening</b><br><small style="color:#e2d6cf">Order here, we'll bring it to you.</small></div>
+<div class="chips"><span class="chip">Breakfast</span><span class="chip on">Mains</span><span class="chip">Grill</span><span class="chip">Drinks</span><span class="chip">Desserts</span></div>
+<div id="phoneItems"></div>
+<div class="g cart"><span><b>3 items</b> · KES 3,150</span><span class="pay" style="background:#b4763f">Place order</span></div>
+</div></div>
+<div style="display:grid;gap:22px">
+<div class="board">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px"><h3 style="margin:0">Kitchen board</h3><span class="pill">Live · 7 open orders</span></div>
+<div class="cols" id="kitchen"></div>
+</div>
+<div class="board">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px"><h3 style="margin:0">Staff dashboard</h3><span class="pill">Today</span></div>
+<div class="kpis" id="kpis"></div>
+<table class="stack"><thead><tr><th>Order</th><th>Where</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead><tbody id="staffRows"></tbody></table>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="database" class="wrap">
+<div class="glass panel">
+<h2>Database: nine tables in Prisma</h2>
+<figure>
+<svg class="d" viewBox="0 0 1000 300" role="img" aria-label="Entity relations: Location has many Orders; Order has many OrderItems; OrderItem points to MenuItem; MenuItem belongs to Category; Order has many Payments; Booking has many Orders; User handles Orders.">
+<g font-family="DM Sans" font-size="13" fill="currentColor" id="erd"></g></svg>
+<figcaption>Location is a table or a room, each with its own QR token. An order always belongs to a location, or to a booking when pre-ordered before arrival.</figcaption>
+</figure>
+<div style="margin-top:18px"><button class="copy" data-c="prisma">Copy</button><h3>schema.prisma (draft)</h3>
+<pre id="prisma">generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")   // Neon pooled
+  directUrl = env("DIRECT_URL")     // Neon direct, for migrations
+}
+
+enum Role          { ADMIN MANAGER WAITER KITCHEN CASHIER }
+enum LocationType  { TABLE ROOM }
+enum OrderType     { DINE_IN ROOM_SERVICE PRE_ARRIVAL }
+enum OrderStatus   { PLACED ACCEPTED PREPARING READY SERVED PAID CANCELLED }  // pay after SERVED
+enum PayMethod     { MPESA CASH CARD ROOM_CHARGE }
+enum PayStatus     { PENDING PAID FAILED REFUNDED }
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true)
+  orders       Order[]  @relation("HandledBy")
+  createdAt    DateTime @default(now())
+}
+
+model Location {
+  id       String       @id @default(cuid())
+  type     LocationType
+  label    String       // "Table 12", "Room 214"
+  qrToken  String       @unique
+  active   Boolean      @default(true)
+  orders   Order[]
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  name      String
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  priceKes    Int         // whole shillings
+  imageUrl    String?
+  available   Boolean     @default(true)
+  prepMinutes Int         @default(15)
+  tags        String[]    // "vegetarian", "spicy"
+  category    Category    @relation(fields: [categoryId], references: [id])
+  categoryId  String
+  orderItems  OrderItem[]
+}
+
+model Booking {
+  id          String   @id @default(cuid())
+  reference   String   @unique   // from the hotel's booking system
+  guestName   String
+  phone       String
+  roomLabel   String?
+  arrivalDate DateTime
+  orders      Order[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      Int         @default(autoincrement()) @unique
+  type        OrderType
+  status      OrderStatus @default(PLACED)
+  guestName   String?
+  guestPhone  String?
+  notes       String?
+  totalKes    Int
+  scheduledAt DateTime?   // pre-arrival delivery time
+  location    Location?   @relation(fields: [locationId], references: [id])
+  locationId  String?
+  booking     Booking?    @relation(fields: [bookingId], references: [id])
+  bookingId   String?
+  handledBy   User?       @relation("HandledBy", fields: [handledById], references: [id])
+  handledById String?
+  items       OrderItem[]
+  payments    Payment[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  order      Order    @relation(fields: [orderId], references: [id])
+  orderId    String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  menuItemId String
+  quantity   Int
+  unitKes    Int      // price at time of order
+  note       String?
+}
+
+model Payment {
+  id                String    @id @default(cuid())
+  order             Order     @relation(fields: [orderId], references: [id])
+  orderId           String
+  method            PayMethod
+  status            PayStatus @default(PENDING)
+  amountKes         Int
+  phone             String?
+  checkoutRequestId String?   @unique  // from STK push
+  mpesaReceipt      String?   @unique  // e.g. SLK4H7XQ2P
+  rawCallback       Json?
+  createdAt         DateTime  @default(now())
+}</pre></div>
+</div>
+</section>
+
+<section id="api" class="wrap">
+<div class="glass panel">
+<h2>API endpoints</h2>
+<table class="stack"><thead><tr><th>Method</th><th>Path</th><th>Who</th><th>Does</th></tr></thead><tbody id="apiRows"></tbody></table>
+<p class="note">WebSocket events: <span class="m">order.created</span>, <span class="m">order.updated</span>, <span class="m">payment.updated</span>, <span class="m">menu.updated</span>.</p>
+</div>
+</section>
+
+<section id="structure" class="wrap">
+<div class="glass panel">
+<h2>Folder structure: one repo, two apps</h2>
+<div class="grid">
+<div><button class="copy" data-c="tree">Copy</button><h3>Repository</h3>
+<pre id="tree">razana-qr/
+├─ api/                      # NestJS → Render
+│  ├─ prisma/
+│  │  ├─ schema.prisma
+│  │  └─ seed.ts             # sample menu, tables, rooms
+│  ├─ src/
+│  │  ├─ auth/               # login, JWT, role guards
+│  │  ├─ menu/               # categories, items
+│  │  ├─ locations/          # tables, rooms, QR tokens
+│  │  ├─ orders/             # create, status changes
+│  │  ├─ payments/mpesa/     # STK push, callback, query
+│  │  ├─ bookings/           # pre-arrival orders
+│  │  ├─ realtime/           # Socket.IO gateway
+│  │  ├─ prisma/             # PrismaService
+│  │  └─ main.ts
+│  └─ .env                   # never committed
+└─ web/                      # React (Vite) → Vercel
+   ├─ src/
+   │  ├─ api/axios.js        # baseURL, JWT header
+   │  ├─ api/socket.js
+   │  ├─ pages/guest/        # Menu, Cart, Status, PreOrder
+   │  ├─ pages/kitchen/      # Board
+   │  ├─ pages/staff/        # Dashboard, Orders, MenuEditor,
+   │  │                      # Tables, QR print, Login
+   │  ├─ components/         # GlassCard, ItemCard, CartBar
+   │  ├─ styles/theme.css    # colours, glass, layout
+   │  └─ App.jsx             # routes
+   └─ .env                   # VITE_API_URL</pre></div>
+<div><h3>Environment variables</h3>
+<table><thead><tr><th>Where</th><th>Name</th></tr></thead><tbody>
+<tr><td>Render</td><td class="m">DATABASE_URL, DIRECT_URL</td></tr>
+<tr><td>Render</td><td class="m">JWT_SECRET</td></tr>
+<tr><td>Render</td><td class="m">MPESA_CONSUMER_KEY, MPESA_CONSUMER_SECRET</td></tr>
+<tr><td>Render</td><td class="m">MPESA_SHORTCODE, MPESA_PASSKEY, MPESA_ENV</td></tr>
+<tr><td>Render</td><td class="m">MPESA_CALLBACK_URL, WEB_ORIGIN</td></tr>
+<tr><td>Vercel</td><td class="m">VITE_API_URL</td></tr>
+</tbody></table>
+<h3 style="margin-top:20px">Routes in the React app</h3>
+<table><tbody>
+<tr><td class="m">/t/:token</td><td>Guest menu for a table or room</td></tr>
+<tr><td class="m">/order/:id</td><td>Live order status</td></tr>
+<tr><td class="m">/pre-order</td><td>Before arrival, with booking reference</td></tr>
+<tr><td class="m">/kitchen</td><td>Kitchen board (login)</td></tr>
+<tr><td class="m">/staff</td><td>Dashboard, menu editor, QR printing (login)</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</section>
+
+<section id="menu" class="wrap">
+<div class="glass panel">
+<h2>Sample menu: 30 dishes to seed the database</h2>
+<p class="note">Sample prices in Kenyan shillings for testing. Replace them with the hotel's real menu before going live.</p>
+<div class="grid" id="menuGrid"></div>
+</div>
+</section>
+
+<footer class="wrap">Step 1 of 4 · Design draft for review. Next: backend setup once you approve or edit this.</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kes=n=>'KES '+n.toLocaleString('en-KE');
+const $=i=>document.getElementById(i);
+
+// order flow
+const F=['Scan QR','Place order','Kitchen accepts','Preparing','Ready','Served','Pay bill'];
+const w=1000/F.length;
+$('f').innerHTML=F.map((t,i)=>{const x=i*w+w/2,hi=i===6;return `<circle cx="${x}" cy="60" r="26" fill="${hi?'#2f9e44':'none'}" stroke="${hi?'#2f9e44':'currentColor'}" stroke-width="2"/><text x="${x}" y="65" font-weight="700" fill="${hi?'#fff':'currentColor'}">${i+1}</text><text x="${x}" y="112">${t}</text><text x="${x}" y="132" font-size="12" opacity=".8">${['guest','guest','kitchen','kitchen','kitchen','waiter','guest · M-Pesa'][i]}</text>`+(i<F.length-1?`<line x1="${x+30}" y1="60" x2="${x+w-32}" y2="60" stroke="currentColor" marker-end="url(#ar2)"/>`:'')}).join('');
+
+// mpesa sequence
+const L=['Guest phone','React app','NestJS API','Daraja','Neon DB'];
+const lx=i=>100+i*200;
+const M=[[1,2,'Pay bill (order SERVED)'],[2,4,'Payment PENDING'],[2,3,'OAuth token + STK push'],[3,0,'PIN prompt'],[0,3,'guest enters PIN'],[3,2,'callback: ResultCode 0'],[2,4,'Payment PAID, order PAID'],[2,1,'socket: payment.updated']];
+let s=L.map((t,i)=>`<rect x="${lx(i)-75}" y="10" width="150" height="36" rx="12" fill="none" stroke="${i===3?'#2f9e44':'currentColor'}" stroke-width="2"/><text x="${lx(i)}" y="33" text-anchor="middle" font-weight="700">${t}</text><line x1="${lx(i)}" y1="46" x2="${lx(i)}" y2="320" stroke="currentColor" stroke-dasharray="3 5" opacity=".5"/>`).join('');
+s+=M.map(([a,b,t],k)=>{const y=74+k*31,x1=lx(a),x2=lx(b),d=x2>x1?-6:6,g=(a===3||b===3||(a===0&&b===3));return `<line x1="${x1}" y1="${y}" x2="${x2+d}" y2="${y}" stroke="${g?'#2f9e44':'currentColor'}" stroke-width="1.6" marker-end="url(#ar3)"/><text x="${(x1+x2)/2}" y="${y-6}" text-anchor="middle" font-size="12.5">${t}</text>`}).join('');
+$('seq').innerHTML=s;
+
+// ERD
+const E=[['Location',30,30,'type · label · qrToken'],['Booking',30,180,'reference · phone · arrival'],['Order',300,105,'type · status · totalKes'],['OrderItem',570,30,'quantity · unitKes'],['Payment',570,180,'method · receipt · status'],['MenuItem',800,30,'name · priceKes'],['Category',800,180,'name · sortOrder'],['User',300,230,'name · role']];
+const pos={};E.forEach(([n,x,y])=>pos[n]=[x,y]);
+const R=[['Location','Order','1 : many'],['Booking','Order','1 : many'],['Order','OrderItem','1 : many'],['Order','Payment','1 : many'],['OrderItem','MenuItem','many : 1'],['MenuItem','Category','many : 1'],['User','Order','handles']];
+let e=R.map(([a,b,t])=>{const[x1,y1]=pos[a],[x2,y2]=pos[b];const ax=x1+85,ay=y1+30,bx=x2+85,by=y2+30;return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="currentColor" opacity=".6"/><text x="${(ax+bx)/2}" y="${(ay+by)/2-5}" text-anchor="middle" font-size="12">${t}</text>`}).join('');
+e+=E.map(([n,x,y,f])=>`<rect x="${x}" y="${y}" width="170" height="60" rx="12" fill="${n==='Order'?'#b4763f':'var(--bg)'}" stroke="currentColor"/><text x="${x+85}" y="${y+25}" text-anchor="middle" font-weight="700" fill="${n==='Order'?'#fff':'currentColor'}">${n}</text><text x="${x+85}" y="${y+44}" text-anchor="middle" font-size="12" fill="${n==='Order'?'#fff':'currentColor'}">${f}</text>`).join('');
+$('erd').innerHTML=e;
+
+// menu data
+const MENU={
+'Breakfast':[['Full Kenyan breakfast','Eggs, sausage, nduma, sweet potato, toast, fruit',1200],['Mandazi & chai','Four mandazi with spiced Kenyan tea',450],['Spanish omelette','Three eggs, peppers, onion, toast',750],['Pancake stack','With honey, banana and cream',650],['Fresh fruit platter','Mango, pawpaw, pineapple, watermelon',600]],
+'Mains':[['Nyama choma (half kg)','Grilled goat, kachumbari, ugali',1650],['Swahili chicken biryani','Spiced rice, raita, kachumbari',1300],['Tilapia wet fry','Whole fish in tomato stew, ugali or rice',1500],['Beef stew & chapati','Slow-cooked beef, two chapati',1100],['Pilau ya nyama','Coast-style spiced rice with beef',1050],['Grilled chicken breast','Herb butter, mash, vegetables',1350],['Vegetable curry','Coconut curry, rice, kachumbari',900]],
+'Grill & burgers':[['Razana beef burger','150 g patty, cheese, fries',1150],['Chicken wings (8)','Peri-peri or barbecue',950],['Beef sirloin 250 g','Pepper sauce, fries, salad',2200],['Club sandwich','Chicken, egg, bacon, fries',1000]],
+'Light & sides':[['Samosas (4)','Beef or vegetable',450],['Bhajia','Spiced potato fritters, tamarind dip',500],['Caesar salad','With grilled chicken',900],['Fries','Plain or masala',350],['Sukuma wiki','Sautéed greens',250]],
+'Drinks':[['Kenyan chai','Pot for one',250],['Kenyan AA coffee','French press',350],['Fresh passion juice','Glass',350],['Dawa','Lime, honey, ginger',500],['Soda 500 ml','Coke, Fanta, Sprite',150],['Mineral water 1 L','Still',150]],
+'Desserts':[['Chocolate fudge cake','With vanilla ice cream',650],['Mango sorbet','Two scoops',450],['Fruit salad','Seasonal fruit',400]]};
+$('menuGrid').innerHTML=Object.entries(MENU).map(([c,items])=>`<div class="glass" style="padding:18px"><h3>${esc(c)}</h3><table class="menu"><tbody>${items.map(([n,d,p])=>`<tr><td><b>${esc(n)}</b><br><span class="note">${esc(d)}</span></td><td>${kes(p)}</td></tr>`).join('')}</tbody></table></div>`).join('');
+
+// phone mock
+$('phoneItems').innerHTML=MENU['Mains'].slice(0,5).map(([n,d,p])=>`<div class="g item"><div class="thumb"></div><div><b style="font-size:14px">${esc(n)}</b><small>${esc(d)}</small><small style="color:#fff;font-weight:700;margin-top:3px">${kes(p)}</small></div><div class="plus">+</div></div>`).join('');
+
+// kitchen
+const K=[['New',[['#1042','Table 12','2× Nyama choma, 1× Fries',2,false],['#1043','Room 214','1× Biryani, 1× Passion juice',1,false],['#1047','Pre-order · 13:30','Room 108 · 2× Full breakfast',0,false]]],['Preparing',[['#1038','Table 4','1× Tilapia, 2× Chapati',14,false],['#1036','Room 305','1× Sirloin, 1× Caesar',23,true]]],['Ready',[['#1034','Table 9','3× Samosas, 2× Chai',2,false],['#1033','Room 117','1× Club sandwich',4,false]]]];
+$('kitchen').innerHTML=K.map(([h,ts])=>`<div class="col"><h4><span>${h}</span><span>${ts.length}</span></h4>${ts.map(([n,wh,it,m,late])=>`<div class="g tk${late?' late':''}"><div class="top"><span>${n} · ${wh}</span><span>${m} min</span></div>${it}</div>`).join('')}</div>`).join('');
+
+// staff
+const KP=[['KES 184,300','Sales today'],['126','Orders'],['11 min','Avg prep time'],['92%','Paid by M-Pesa']];
+$('kpis').innerHTML=KP.map(([b,s])=>`<div class="g kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+const SR=[['#1043','Room 214','2',2350,'Not yet','wait','New'],['#1042','Table 12','3',3650,'Not yet','wait','New'],['#1038','Table 4','3',1700,'Not yet','wait','Preparing'],['#1034','Table 9','5',1400,'Bill sent','wait','Served'],['#1031','Room 102','2',2400,'M-Pesa paid','ok','Paid']];
+$('staffRows').innerHTML=SR.map(([o,w,i,t,p,c,st])=>`<tr><td>${o}</td><td>${w}</td><td>${i}</td><td>${kes(t)}</td><td><span class="pill ${c}">${p}</span></td><td>${st}</td></tr>`).join('');
+
+// api
+const API=[['GET','/locations/by-token/:token','Guest','Which table or room this QR is'],['GET','/menu','Guest','Categories and available items'],['POST','/orders','Guest','Create order (status PLACED, goes to kitchen)'],['GET','/orders/:id','Guest','Order status'],['POST','/payments/mpesa/stk','Guest (after served)','Send STK push to phone'],['POST','/payments/mpesa/callback','Safaricom','Payment result (public, verified)'],['POST','/bookings/verify','Guest','Booking ref + phone for pre-order'],['POST','/auth/login','Staff','Email + password, returns JWT'],['GET','/orders?status=','Kitchen, staff','Open orders'],['PATCH','/orders/:id/status','Kitchen, waiter','Accept, preparing, ready, served'],['POST','/payments/manual','Cashier','Record cash, card or room charge'],['CRUD','/admin/menu','Manager','Edit items, prices, availability'],['CRUD','/admin/locations','Manager','Tables, rooms, QR codes'],['GET','/admin/reports/daily','Manager','Sales and top items']];
+$('apiRows').innerHTML=API.map(r=>`<tr><td><b>${r[0]}</b></td><td class="m">${esc(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+// copy
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($(b.dataset.c).textContent);b.textContent='Copied'}catch{b.textContent='Select and copy'}setTimeout(()=>b.textContent='Copy',1800)}));
+}
+</script>
+</body>
+</html>

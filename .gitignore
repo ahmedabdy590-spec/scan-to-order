@@ -1,0 +1,17 @@
+﻿# Dependencies
+node_modules/
+
+# Environment files (secrets) - keep only the examples
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
