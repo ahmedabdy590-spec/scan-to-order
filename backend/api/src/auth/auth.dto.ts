@@ -1,5 +1,5 @@
 import { IsEmail, IsEnum, IsOptional, IsString, MinLength, IsBoolean } from 'class-validator';
-import { Role } from '@prisma/client';
+import { Role } from '../generated/prisma/client';
 
 export class LoginDto {
   @IsEmail() email: string;

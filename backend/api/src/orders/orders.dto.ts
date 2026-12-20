@@ -13,7 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { OrderStatus } from '@prisma/client';
+import { OrderStatus } from '../generated/prisma/client';
 
 export class OrderLineDto {
   @IsString() menuItemId: string;

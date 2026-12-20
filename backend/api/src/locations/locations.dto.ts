@@ -1,5 +1,5 @@
 import { IsBoolean, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
-import { LocationType } from '@prisma/client';
+import { LocationType } from '../generated/prisma/client';
 
 export class LocationDto {
   @IsEnum(LocationType) type: LocationType;

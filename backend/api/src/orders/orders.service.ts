@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { LocationType, OrderStatus, OrderType, PayStatus, Prisma, Role } from '@prisma/client';
+import { LocationType, OrderStatus, OrderType, PayStatus, Prisma, Role } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { StaffUser } from '../auth/staff-user';

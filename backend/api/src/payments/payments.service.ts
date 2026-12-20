@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { OrderStatus, PayMethod, PayStatus, Prisma } from '@prisma/client';
+import { OrderStatus, PayMethod, PayStatus, Prisma } from '../generated/prisma/client';
 import { timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';

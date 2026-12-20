@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Role } from '../generated/prisma/client';
 import { Staff } from '../auth/roles.decorator';
 import { AvailabilityDto, CategoryDto, MenuItemDto, UpdateCategoryDto, UpdateMenuItemDto } from './menu.dto';
 import { MenuService } from './menu.service';

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderStatus, PayStatus } from '@prisma/client';
+import { OrderStatus, PayStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { nairobiDayRange } from '../common/time';
 

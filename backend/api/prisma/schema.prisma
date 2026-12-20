@@ -3,13 +3,15 @@
 // opens when a waiter marks the order SERVED. PAID closes the order.
 
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
+// Connection strings live in prisma.config.ts (migrations, DIRECT_URL) and in
+// src/prisma/prisma.service.ts (the app, DATABASE_URL) since Prisma 7.
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL") // Neon pooled
-  directUrl = env("DIRECT_URL") // Neon direct, used by migrations
+  provider = "postgresql"
 }
 
 enum Role {

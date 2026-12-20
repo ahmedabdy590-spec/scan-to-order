@@ -2,11 +2,15 @@
  * Safe to run more than once: existing rows are updated, not duplicated.
  * Run: npx prisma db seed
  */
-import { PrismaClient, LocationType, Role } from '@prisma/client';
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, LocationType, Role } from '../src/generated/prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL || process.env.DATABASE_URL }),
+});
 
 const token = () => randomBytes(8).toString('base64url'); // 11 chars, unguessable
 

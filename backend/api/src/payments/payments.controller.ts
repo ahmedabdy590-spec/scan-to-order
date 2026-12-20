@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Role } from '../generated/prisma/client';
 import { Staff } from '../auth/roles.decorator';
 import { CurrentUser, StaffUser } from '../auth/staff-user';
 import { ManualPaymentDto, StkPushDto } from './payments.dto';

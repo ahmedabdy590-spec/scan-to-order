@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Role } from '../generated/prisma/client';
 import { Staff } from '../auth/roles.decorator';
 import { CreateBookingDto, VerifyBookingDto } from './bookings.dto';
 import { BookingsService } from './bookings.service';

@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
-import { PayMethod } from '@prisma/client';
+import { PayMethod } from '../generated/prisma/client';
 
 export class StkPushDto {
   @IsString() orderId: string;

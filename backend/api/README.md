@@ -1,20 +1,31 @@
 # Razana Hotel scan-to-order API
 
-NestJS + Prisma + PostgreSQL (Neon). Guests scan the QR code on a table or room, order, get served, **then pay** (M-Pesa STK push, cash, card or room charge). Kitchen and staff screens update live over Socket.IO.
+NestJS 12 + Prisma 7 + PostgreSQL (Neon). Guests scan the QR code on a table or room, order, get served, **then pay** (M-Pesa STK push, cash, card or room charge). Kitchen and staff screens update live over Socket.IO.
+
+Versions: NestJS 12.7 (CLI 12.0), Prisma 7.10 with the `@prisma/adapter-pg` driver adapter, TypeScript 6.0. Needs Node 20.19+, 22.12+ or 24+ (Node 22.22.3+ or 24.15+ for the `nest generate` commands).
 
 ## Run it on your computer
 
-Needs Node 20+ and a PostgreSQL database (a free Neon project works, or local Postgres).
+Needs Node (see above) and a PostgreSQL database (a free Neon project works, or local Postgres).
 
 ```bash
-cd api
+cd backend/api
 npm install
 cp .env.example .env          # then fill DATABASE_URL and DIRECT_URL
 npx prisma migrate dev        # creates the tables
+npx prisma generate           # builds the Prisma client into src/generated/prisma (not run by migrate in Prisma 7)
 npx prisma db seed            # sample menu, 40 tables, 60 rooms, staff accounts, booking RZN-1001
 npm run start:dev             # http://localhost:3000/health
 node scripts/smoke-test.mjs   # 45 end-to-end checks (needs MPESA_ENV=mock)
 ```
+
+How Prisma 7 is wired here:
+
+- `prisma/schema.prisma` uses the `prisma-client` generator; the client is generated into `src/generated/prisma` (git-ignored, rebuilt by `npm run build` and `npm run db:generate`). Import from there, not from `@prisma/client`.
+- `prisma.config.ts` holds what the CLI needs: the schema and migrations paths, the seed command (`tsx prisma/seed.ts`) and the migration connection (`DIRECT_URL`, falling back to `DATABASE_URL`). It loads `.env` itself with `dotenv`.
+- The running API connects with `DATABASE_URL` through `PrismaPg` in `src/prisma/prisma.service.ts`.
+- `prisma migrate dev` no longer seeds or generates for you: run `npx prisma generate` and `npx prisma db seed` yourself (`npm run db:migrate` does migrate + generate).
+- npm 11 asks before running install scripts; the ones Prisma and tsx need are already approved in `allowScripts` in `package.json`.
 
 Seeded staff accounts (password `Razana@2026`, change it with `POST /auth/change-password`):
 `admin@`, `manager@`, `kitchen@`, `waiter@`, `cashier@razana.test`.
@@ -78,10 +89,10 @@ ADMIN can do everything.
 
 ## Deploy
 
-**Neon**: create a project and database `razana`. Copy the *pooled* connection string into `DATABASE_URL` (add `&pgbouncer=true`) and the direct one into `DIRECT_URL`.
+**Neon**: create a project and database `razana`. Copy the *pooled* connection string into `DATABASE_URL` (the API uses it) and the direct one into `DIRECT_URL` (migrations and the seed use it). `&pgbouncer=true` is no longer needed with Prisma 7.
 
 **Render**: New → Web Service from your GitHub repo (or New → Blueprint, which reads `render.yaml`).
-Root directory `api`, build `npm ci --include=dev && npm run build`, start `npm run start:prod` (runs migrations, then starts), health check `/health`. Add the variables from `.env.example`. Seed once from your computer with the Neon `DATABASE_URL`: `npx prisma db seed`.
+Root directory `backend/api`, Node 24 (set by `NODE_VERSION` in `render.yaml`), build `npm ci --include=dev && npm run build`, start `npm run start:prod` (runs migrations, then starts), health check `/health`. Add the variables from `.env.example`. Seed once from your computer with the Neon `DATABASE_URL`: `npx prisma db seed`.
 Use the Starter plan for the live hotel: the free plan sleeps after 15 minutes and can miss M-Pesa callbacks.
 
 ## M-Pesa

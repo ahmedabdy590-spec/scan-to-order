@@ -1,9 +1,9 @@
-# Render Blueprint: New > Blueprint, pick this repo. Fill the "sync: false" values in the dashboard.
+# Render Blueprint: New > Blueprint, pick this repo and set the Blueprint path to backend/api/render.yaml. Fill the "sync: false" values in the dashboard.
 services:
   - type: web
     name: razana-qr-api
     runtime: node
-    rootDir: api
+    rootDir: backend/api
     plan: starter # free sleeps when idle and can miss M-Pesa callbacks
     region: frankfurt
     buildCommand: npm ci --include=dev && npm run build
@@ -12,6 +12,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION # NestJS 12 + Prisma 7 need Node 20.19+; matches this computer
+        value: "24"
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL

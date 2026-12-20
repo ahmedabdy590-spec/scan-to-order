@@ -1,5 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Role } from '../generated/prisma/client';
 import { Staff } from '../auth/roles.decorator';
 import { ReportsService } from './reports.service';
 

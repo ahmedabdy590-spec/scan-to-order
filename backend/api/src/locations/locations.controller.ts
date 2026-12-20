@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Header, Param, Patch, Post, StreamableFile } from '@nestjs/common';
-import { Role } from '@prisma/client';
+import { Role } from '../generated/prisma/client';
 import { Staff } from '../auth/roles.decorator';
 import { LocationDto, UpdateLocationDto } from './locations.dto';
 import { LocationsService } from './locations.service';
