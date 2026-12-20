@@ -12,7 +12,8 @@
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "lint:types": "tsc --noEmit -p tsconfig.json"
+    "lint:types": "tsc --noEmit -p tsconfig.json",
+    "postinstall": "prisma generate"
   },
   "engines": {
     "node": "^20.19 || ^22.12 || >=24.0"
