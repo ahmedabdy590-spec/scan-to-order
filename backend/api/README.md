@@ -91,7 +91,7 @@ ADMIN can do everything.
 
 **Neon**: create a project and database `razana`. Copy the *pooled* connection string into `DATABASE_URL` (the API uses it) and the direct one into `DIRECT_URL` (migrations and the seed use it). `&pgbouncer=true` is no longer needed with Prisma 7.
 
-**Render**: New → Web Service from your GitHub repo (or New → Blueprint, which reads `render.yaml`).
+**Render**: New → Web Service from your GitHub repo (or New → Blueprint, which reads `render.yaml` at the top of the repo).
 Root directory `backend/api`, Node 24 (set by `NODE_VERSION` in `render.yaml`), build `npm ci --include=dev && npm run build`, start `npm run start:prod` (runs migrations, then starts), health check `/health`. Add the variables from `.env.example`. Seed once from your computer with the Neon `DATABASE_URL`: `npx prisma db seed`.
 Use the Starter plan for the live hotel: the free plan sleeps after 15 minutes and can miss M-Pesa callbacks.
 

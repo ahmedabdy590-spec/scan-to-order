@@ -1,10 +1,13 @@
-# Render Blueprint: New > Blueprint, pick this repo and set the Blueprint path to backend/api/render.yaml. Fill the "sync: false" values in the dashboard.
+# Render Blueprint: New > Blueprint, pick this repo (render.yaml is read from the repo root).
+# Fill the "sync: false" values in the dashboard.
 services:
   - type: web
     name: razana-qr-api
     runtime: node
     rootDir: backend/api
-    plan: starter # free sleeps when idle and can miss M-Pesa callbacks
+    # free is fine for testing. Switch to starter before the hotel goes live:
+    # the free plan sleeps after 15 idle minutes and can miss M-Pesa callbacks.
+    plan: free
     region: frankfurt
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start:prod
