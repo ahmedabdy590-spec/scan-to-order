@@ -77,9 +77,9 @@ export default function OrderStatus() {
             <div key={r}>
               {rounds.length > 1 && <p className="dim" style={{ margin: '10px 0 4px' }}>{r === 1 ? 'First order' : `Added (${r})`}</p>}
               {order.items.filter((i) => i.round === r).map((i) => (
-                <div key={i.id} className="row between" style={{ padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.1)' }}>
-                  <span>{i.quantity} × {i.name}{i.note && <small> · {i.note}</small>}</span>
-                  <span>{kes(i.quantity * i.unitKes)}</span>
+                <div key={i.id} className="row between" style={{ padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,.1)', flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+                  <span style={{ flex: 1 }}>{i.quantity} × {i.name}{i.note && <small className="dim" style={{ display: 'block' }}>{i.note}</small>}</span>
+                  <span style={{ whiteSpace: 'nowrap' }}>{kes(i.quantity * i.unitKes)}</span>
                 </div>
               ))}
             </div>

@@ -16,7 +16,7 @@ export default function StaffLayout() {
   return (
     <>
       <header className="topbar no-print">
-        <div className="inner glass" style={{ flexWrap: 'wrap' }}>
+        <div className="inner glass">
           <span className="brand"><img src="/lotus.svg" alt="" /><span>Razana</span></span>
           <nav className="tabs" aria-label="Staff pages">
             {LINKS.filter((l) => can(...l.roles)).map((l) => (
@@ -24,7 +24,7 @@ export default function StaffLayout() {
             ))}
           </nav>
           <span className="spacer" />
-          <span className="dim hide-sm">{user?.name} · {user?.role.toLowerCase()}</span>
+          <span className="dim hide-sm hide-md">{user?.name} · {user?.role.toLowerCase()}</span>
           <button className="ghost" onClick={logout}>Sign out</button>
         </div>
       </header>

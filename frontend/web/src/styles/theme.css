@@ -190,7 +190,7 @@ th { font: 600 13px 'DM Sans'; color: var(--ink-soft); }
 /* KPI tiles */
 .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .kpi { padding: 14px 16px; }
-.kpi b { display: block; font: 600 26px Jost; }
+.kpi b { display: block; font: 600 clamp(20px, 2.2vw, 26px) Jost; white-space: nowrap; }
 .kpi span { font-size: 13px; color: var(--ink-soft); }
 
 /* Staff nav */
@@ -203,6 +203,8 @@ th { font: 600 13px 'DM Sans'; color: var(--ink-soft); }
 .center { text-align: center; }
 .empty { padding: 30px; text-align: center; color: var(--ink-soft); }
 .hide-sm { }
+.topbar .inner > .tabs { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 1200px) { .hide-md { display: none; } }
 @media (max-width: 600px) { .hide-sm { display: none; } }
 
 /* QR printing */
